@@ -1,29 +1,26 @@
 {
-  "name": "stadiecon",
+  "name": "stadiecon-backend",
   "version": "1.0.0",
+  "description": "StadiEcon API — Kenyan athlete marketplace + IoT performance backend",
   "type": "module",
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "main": "src/server.js",
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "build": "prisma generate",
-    "postinstall": "prisma generate || echo 'prisma generate skipped'",
-    "db:update": "prisma db update",
-    "db:migrate": "prisma migrate dev"
+    "check": "node --check src/app.js && node --check src/server.js"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
-    "express": "^4.21.1",
-    "jsonwebtoken": "^9.0.2"
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.7",
-    "prisma": "^5.22.0"
+    "nodemon": "^3.1.4"
   }
 }
