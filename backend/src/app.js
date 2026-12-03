@@ -3,7 +3,7 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 
 import authRoutes from './routes/authRoutes.js'
-import { testConnection } from './config/db.js'
+import { testConnection, query} from './config/db.js'
 
 dotenv.config()
 
@@ -71,6 +71,35 @@ app.get('/', (_req, res) => {
 
 /* ---------- Routes ---------- */
 app.use('/api/auth', authRoutes)
+/* ---------- TEMPORARY debug endpoint ---------- */
+app.get('/api/debug', async (_req, res) => {
+  const report = {
+    timestamp: new Date().toISOString(),
+    env: {
+      NODE_ENV: process.env.NODE_ENV || '(not set)',
+      DB_HOST: process.env.DB_HOST ? '✓ set' : '✗ MISSING',
+      DB_PORT: process.env.DB_PORT || '(default 4000)',
+      DB_USER: process.env.DB_USER ? '✓ set' : '✗ MISSING',
+      DB_PASSWORD: process.env.DB_PASSWORD ? '✓ set' : '✗ MISSING',
+      DB_NAME: process.env.DB_NAME || '✗ MISSING',
+      DB_SSL: process.env.DB_SSL || '✗ MISSING (must be "true")',
+      JWT_SECRET: process.env.JWT_SECRET ? '✓ set' : '✗ MISSING',
+    },
+    db: { reachable: false, tables: null },
+  }
+  try {
+    const ok = await testConnection()
+    report.db.reachable = ok
+    if (ok) {
+      const { query } = await import('./config/db.js')
+      const rows = await query('SHOW TABLES')
+      report.db.tables = rows.map((r) => Object.values(r)[0])
+    }
+  } catch (e) {
+    report.db.error = e.message
+  }
+  return res.json(report)
+})
 
 /* ---------- 404 fallback ---------- */
 app.use((_req, res) => {
@@ -84,37 +113,6 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({
     message: 'Internal server error',
     ...(process.env.NODE_ENV !== 'production' && { detail: err.message }),
-  })
-})
-
-app.get('/api/debug', async (_req, res) => {
-  const dbOk = await testConnection()
-  let tables = null
-  if (dbOk) {
-    try {
-      tables = await query('SHOW TABLES')
-    } catch (e) {
-      tables = { error: e.message }
-    }
-  }
-  res.json({
-    env: {
-      NODE_ENV: process.env.NODE_ENV,
-      DB_HOST: process.env.DB_HOST ? '✓ set' : '✗ MISSING',
-      DB_PORT: process.env.DB_PORT || '(default 4000)',
-      DB_USER: process.env.DB_USER ? '✓ set' : '✗ MISSING',
-      DB_PASSWORD: process.env.DB_PASSWORD ? '✓ set' : '✗ MISSING',
-      DB_NAME: process.env.DB_NAME || '✗ MISSING',
-      DB_SSL: process.env.DB_SSL || '✗ MISSING (must be "true")',
-      JWT_SECRET: process.env.JWT_SECRET ? '✓ set' : '✗ MISSING',
-      CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || '(not set)',
-    },
-    db: dbOk ? 'connected' : 'unreachable',
-    tables: tables
-      ? Array.isArray(tables)
-        ? tables.map((r) => Object.values(r)[0])
-        : tables
-      : null,
   })
 })
 
